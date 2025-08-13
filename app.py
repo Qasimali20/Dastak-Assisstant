@@ -7,6 +7,7 @@ import logging
 import traceback
 import time
 import json
+import requests  # ⬅️ Added for ASR proxy
 from datetime import datetime
 from functools import wraps
 from langchain.chains import create_history_aware_retriever, create_retrieval_chain
@@ -100,10 +101,14 @@ logger.info("=" * 50)
 
 load_dotenv()
 
+# ⬇️ ASR configuration (added)
+ASR_SERVICE_URL = os.getenv('ASR_SERVICE_URL', 'http://10.140.1.66:8000/transcribe')
+logger.info(f"ASR Service URL: {ASR_SERVICE_URL}")
+
 try:
     # Set up LLM with streaming enabled
     llm = ChatOpenAI(
-        model_name="Qwen/Qwen3-8B-AWQ",
+        model_name="Qwen/Qwen3-4B-Thinking-2507",
         base_url="http://10.140.1.67:31080/v1",
         api_key="local",  # vLLM ignores this, but LangChain requires it
         temperature=0.1,
@@ -221,6 +226,76 @@ def index():
     logger.info("Serving index page")
     return render_template('test.html')
 
+# ⬇️ ASR proxy endpoint (added)
+@app.route('/transcribe', methods=['POST'])
+@log_request_time
+def transcribe_audio():
+    """Proxy endpoint for ASR service transcription"""
+    try:
+        # Check if file was uploaded
+        if 'file' not in request.files:
+            logger.warning("No audio file provided in transcribe request")
+            return jsonify({'error': 'No audio file provided', 'success': False}), 400
+
+        audio_file = request.files['file']
+        if audio_file.filename == '':
+            logger.warning("Empty filename in transcribe request")
+            return jsonify({'error': 'No audio file selected', 'success': False}), 400
+
+        # Log size safely
+        try:
+            pos = audio_file.stream.tell()
+        except Exception:
+            pos = 0
+        try:
+            raw = audio_file.read()
+            size = len(raw)
+        finally:
+            try:
+                audio_file.stream.seek(pos)
+            except Exception:
+                pass
+
+        logger.info(f"Transcribe request received - File: {audio_file.filename}, Size: {size} bytes")
+
+        # Forward the request to the ASR service
+        files = {'file': (audio_file.filename, audio_file.stream, audio_file.content_type)}
+        logger.info(f"Forwarding transcription request to ASR service: {ASR_SERVICE_URL}")
+
+        try:
+            response = requests.post(ASR_SERVICE_URL, files=files, timeout=30)
+            if response.status_code == 200:
+                result = response.json() if response.headers.get('content-type', '').startswith('application/json') else response.text
+                # Normalize into a common contract
+                transcription = ""
+                if isinstance(result, dict):
+                    transcription = result.get('transcription', result.get('text', ''))
+                elif isinstance(result, str):
+                    transcription = result
+
+                short = (transcription[:100] + '...') if len(transcription) > 100 else transcription
+                logger.info(f"Transcription result: {short}")
+
+                return jsonify({'transcription': transcription, 'success': True})
+            else:
+                logger.error(f"ASR service returned error: {response.status_code} - {response.text}")
+                return jsonify({'error': f'ASR service error: {response.status_code}', 'success': False}), response.status_code
+
+        except requests.exceptions.Timeout:
+            logger.error("ASR service request timed out")
+            return jsonify({'error': 'ASR service timeout', 'success': False}), 504
+        except requests.exceptions.ConnectionError:
+            logger.error(f"Failed to connect to ASR service at {ASR_SERVICE_URL}")
+            return jsonify({'error': 'ASR service unavailable', 'success': False}), 503
+        except requests.exceptions.RequestException as e:
+            logger.error(f"ASR service request failed: {str(e)}")
+            return jsonify({'error': 'ASR service request failed', 'success': False}), 500
+
+    except Exception as e:
+        logger.error(f"Error in transcribe endpoint: {str(e)}")
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        return jsonify({'error': 'Internal transcription error', 'success': False}), 500
+
 @app.route('/chat', methods=['POST'])
 @log_request_time
 def chat():
@@ -278,21 +353,16 @@ def chat():
                         i = 0
                         while i < len(content):
                             if not in_think_tag and content[i:].startswith('<think>'):
-                                # Start of think tag
                                 in_think_tag = True
                                 i += 7  # len('<think>')
                             elif in_think_tag and content[i:].startswith('</think>'):
-                                # End of think tag
                                 in_think_tag = False
                                 i += 8  # len('</think>')
                             elif in_think_tag:
-                                # Inside think tag
                                 think_content += content[i]
                                 i += 1
                             else:
-                                # Outside think tag (actual response)
                                 actual_response += content[i]
-                                # Send only the actual response content
                                 yield f"data: {json.dumps({'type': 'chunk', 'content': content[i], 'session_id': session_id})}\n\n"
                                 i += 1
                 
@@ -349,15 +419,24 @@ def health_check():
     """Health check endpoint for monitoring"""
     try:
         # Check if vector store is accessible
-        test_query = "test"
-        retriever.get_relevant_documents(test_query)
+        retriever.get_relevant_documents("test")
+        
+        # Check ASR service health (added)
+        asr_status = "unknown"
+        try:
+            asr_health_url = ASR_SERVICE_URL.replace('/transcribe', '/health')
+            r = requests.get(asr_health_url, timeout=5)
+            asr_status = "healthy" if r.status_code == 200 else "unhealthy"
+        except Exception:
+            asr_status = "unavailable"
         
         health_status = {
             'status': 'healthy',
             'timestamp': datetime.now().isoformat(),
             'active_sessions': len(sessions),
             'total_sessions_in_store': len(store),
-            'vector_store': 'accessible'
+            'vector_store': 'accessible',
+            'asr_service': asr_status
         }
         
         logger.info(f"Health check passed: {health_status}")
@@ -405,7 +484,7 @@ def internal_error(error):
 
 if __name__ == '__main__':
     try:
-        app.run(debug=True, host='0.0.0.0',ssl_context="adhoc",port=4932)
+        app.run(debug=True, host='0.0.0.0', ssl_context="adhoc", port=4932)
     except Exception as e:
         logger.error(f"Failed to start Flask application: {str(e)}")
         logger.error(f"Traceback: {traceback.format_exc()}")

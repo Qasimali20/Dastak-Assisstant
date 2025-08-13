@@ -178,8 +178,7 @@
         }
 
         .message.bot.streaming {
-            border-left: 4px solid #f39c12;
-            /* Orange color for streaming */
+            border-left: 4px solid #f39c12;  /* Orange color for streaming */
         }
 
         .message.bot.streaming::after {
@@ -193,17 +192,8 @@
         }
 
         @keyframes streamingPulse {
-
-            0%,
-            100% {
-                opacity: 0.3;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 1;
-                transform: scale(1.2);
-            }
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
         }
 
         .avatar {
@@ -244,31 +234,15 @@
         }
 
         /* Markdown formatting styles */
-        .message h1,
-        .message h2,
-        .message h3,
-        .message h4,
-        .message h5,
-        .message h6 {
+        .message h1, .message h2, .message h3, .message h4, .message h5, .message h6 {
             margin: 12px 0 8px 0;
             font-weight: 600;
             line-height: 1.3;
         }
 
-        .message h1 {
-            font-size: 1.4em;
-            color: #2c3e50;
-        }
-
-        .message h2 {
-            font-size: 1.3em;
-            color: #34495e;
-        }
-
-        .message h3 {
-            font-size: 1.2em;
-            color: #34495e;
-        }
+        .message h1 { font-size: 1.4em; color: #2c3e50; }
+        .message h2 { font-size: 1.3em; color: #34495e; }
+        .message h3 { font-size: 1.2em; color: #34495e; }
 
         .message strong {
             font-weight: 600;
@@ -280,14 +254,12 @@
             color: #555;
         }
 
-        .message ul,
-        .message ol {
+        .message ul, .message ol {
             margin: 8px 0;
             padding-left: 20px;
         }
 
-        .message ul li,
-        .message ol li {
+        .message ul li, .message ol li {
             margin: 4px 0;
             line-height: 1.5;
         }
@@ -370,14 +342,10 @@
         }
 
         @keyframes typingDots {
-
-            0%,
-            60%,
-            100% {
+            0%, 60%, 100% {
                 transform: translateY(0px);
                 opacity: 0.4;
             }
-
             30% {
                 transform: translateY(-6px);
                 opacity: 1;
@@ -503,27 +471,13 @@
         }
 
         @keyframes recordingPulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.1);
-            }
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
         }
 
         @keyframes processingPulse {
-
-            0%,
-            100% {
-                opacity: 0.7;
-            }
-
-            50% {
-                opacity: 1;
-            }
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
         }
 
         #send-btn {
@@ -737,46 +691,46 @@
         function parseMarkdown(text) {
             // Convert **bold** to <strong>
             text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
+            
             // Convert *italic* to <em>
             text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
+            
             // Convert ### Heading 3 to <h3>
             text = text.replace(/^### (.*$)/gm, '<h3>$1</h3>');
-
+            
             // Convert ## Heading 2 to <h2>
             text = text.replace(/^## (.*$)/gm, '<h2>$1</h2>');
-
+            
             // Convert # Heading 1 to <h1>
             text = text.replace(/^# (.*$)/gm, '<h1>$1</h1>');
-
+            
             // Convert bullet points (- or *) to <ul><li>
             text = text.replace(/^[\s]*[-*]\s+(.*$)/gm, '<ul><li>$1</li></ul>');
-
+            
             // Fix nested ul tags
             text = text.replace(/<\/ul>\s*<ul>/g, '');
-
+            
             // Convert numbered lists (1. 2. etc.) to <ol><li>
             text = text.replace(/^[\s]*\d+\.\s+(.*$)/gm, '<ol><li>$1</li></ol>');
-
+            
             // Fix nested ol tags
             text = text.replace(/<\/ol>\s*<ol>/g, '');
-
+            
             // Convert `code` to <code>
             text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-
+            
             // Convert ```code blocks``` to <pre><code>
             text = text.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
-
+            
             // Convert line breaks to <br> (preserve double line breaks as paragraph breaks)
             text = text.replace(/\n\n/g, '</p><p>');
             text = text.replace(/\n/g, '<br>');
-
+            
             // Wrap in paragraphs if not already wrapped in block elements
             if (!text.match(/^<(h[1-6]|ul|ol|pre|p)/)) {
                 text = '<p>' + text + '</p>';
             }
-
+            
             return text;
         }
 
@@ -806,17 +760,17 @@
         async function initializeMediaRecorder() {
             try {
                 console.log('Requesting microphone access...');
-                const stream = await navigator.mediaDevices.getUserMedia({
+                const stream = await navigator.mediaDevices.getUserMedia({ 
                     audio: {
                         sampleRate: 16000,
                         channelCount: 1,
                         echoCancellation: true,
                         noiseSuppression: true
-                    }
+                    } 
                 });
-
+                
                 console.log('Microphone access granted, creating MediaRecorder...');
-
+                
                 // Try different MIME types for better compatibility
                 let mimeType = 'audio/webm';
                 if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
@@ -826,9 +780,9 @@
                 } else if (MediaRecorder.isTypeSupported('audio/wav')) {
                     mimeType = 'audio/wav';
                 }
-
+                
                 console.log('Using MIME type:', mimeType);
-
+                
                 mediaRecorder = new MediaRecorder(stream, {
                     mimeType: mimeType
                 });
@@ -844,18 +798,18 @@
                     console.log('Recording stopped, processing audio...');
                     const audioBlob = new Blob(audioChunks, { type: mimeType });
                     audioChunks = [];
-
+                    
                     console.log('Audio blob created, size:', audioBlob.size);
-
+                    
                     micBtn.classList.remove('recording');
                     micBtn.classList.add('processing');
                     showStatus('🔄 Processing audio...');
-
+                    
                     try {
                         const transcript = await transcribeAudio(audioBlob);
-
+                        
                         micBtn.classList.remove('processing');
-
+                        
                         if (transcript && transcript.trim()) {
                             console.log('Transcription successful:', transcript);
                             inputEl.value = transcript;
@@ -872,7 +826,7 @@
                         micBtn.classList.remove('processing');
                         showStatus('❌ Transcription failed: ' + error.message);
                     }
-
+                    
                     // Stop all tracks to release microphone
                     stream.getTracks().forEach(track => {
                         track.stop();
@@ -918,13 +872,13 @@
 
                 const result = await response.json();
                 console.log('Transcription result:', result);
-
+                
                 if (!result.success) {
                     throw new Error(result.error || 'Transcription failed');
                 }
-
+                
                 return result.transcription || '';
-
+                
             } catch (error) {
                 console.error('Error transcribing audio:', error);
                 throw error;
@@ -934,7 +888,7 @@
         // Start/stop recording
         async function toggleRecording() {
             console.log('Toggle recording called, isRecording:', isRecording);
-
+            
             if (!isMediaRecorderSupported) {
                 showStatus('❌ Recording not supported');
                 return;
@@ -949,7 +903,7 @@
                 isRecording = true;
                 micBtn.classList.add('recording');
                 showStatus('🎤 Recording... Click again to stop');
-
+                
                 console.log('Starting MediaRecorder...');
                 mediaRecorder.start();
                 console.log('MediaRecorder state:', mediaRecorder.state);
@@ -1018,7 +972,7 @@
 
             chatEl.appendChild(container);
             chatEl.scrollTop = chatEl.scrollHeight;
-
+            
             return { container, messageDiv };
         }
 
@@ -1077,7 +1031,7 @@
             thinkHeader.addEventListener('click', () => {
                 const toggle = thinkHeader.querySelector('.think-toggle');
                 const content = thinkSection.querySelector('.think-content');
-
+                
                 if (content.style.display === 'none') {
                     content.style.display = 'block';
                     toggle.classList.add('expanded');
@@ -1090,7 +1044,7 @@
             messageWrapper.appendChild(thinkSection);
             messageWrapper.appendChild(messageDiv);
             container.appendChild(messageWrapper);
-
+            
             chatEl.appendChild(container);
             chatEl.scrollTop = chatEl.scrollHeight;
 
@@ -1100,27 +1054,27 @@
         // Finalize streaming message
         function finalizeStreamingMessage(streamingElements, fullText, thinkText = '') {
             const { messageDiv, messageText, thinkSection, thinkContent } = streamingElements;
-
+            
             // Remove streaming class and pulse effect
             messageDiv.classList.remove('streaming');
-
+            
             // Clear and set final text with markdown parsing
             messageText.innerHTML = parseMarkdown(fullText);
-
+            
             // If think content was streamed, keep it as is (already displayed)
             // If think content is provided in completion (fallback), use it
             if (thinkText && thinkText.trim() && thinkContent.textContent.trim() === '') {
                 thinkContent.textContent = thinkText.trim();
                 thinkSection.style.display = 'block';
             }
-
+            
             // Keep think section open if it was displayed during streaming
             // User can manually close it if they want
             if (thinkSection.style.display === 'block') {
                 thinkContent.style.display = 'block'; // Keep expanded
                 thinkSection.querySelector('.think-toggle').classList.add('expanded'); // Keep toggle in expanded state
             }
-
+            
             // Add voice icon
             const voiceIcon = document.createElement('button');
             voiceIcon.classList.add('voice-icon');
@@ -1221,82 +1175,82 @@
 
                 while (true) {
                     const { done, value } = await reader.read();
-
+                    
                     if (done) break;
-
+                    
                     buffer += decoder.decode(value, { stream: true });
-
+                    
                     // Process complete lines
                     const lines = buffer.split('\n');
                     buffer = lines.pop() || ''; // Keep incomplete line in buffer
-
+                    
                     for (const line of lines) {
                         if (line.startsWith('data: ')) {
                             try {
                                 const data = JSON.parse(line.slice(6));
-
+                                
                                 if (data.type === 'think_start') {
                                     // Create streaming message container if it doesn't exist
                                     if (!streamingElements) {
                                         streamingElements = createStreamingMessage();
                                         currentStreamingMessage = streamingElements;
                                     }
-
+                                    
                                     // Show and open think section
                                     streamingElements.thinkSection.style.display = 'block';
                                     streamingElements.thinkContent.style.display = 'block';
                                     streamingElements.thinkSection.querySelector('.think-toggle').classList.add('expanded');
-
+                                    
                                     // Auto-scroll to bottom
                                     chatEl.scrollTop = chatEl.scrollHeight;
-
+                                    
                                 } else if (data.type === 'think_chunk') {
                                     // Stream think content in real-time
                                     if (streamingElements) {
                                         thinkResponse += data.content;
                                         streamingElements.thinkContent.textContent = thinkResponse;
-
+                                        
                                         // Auto-scroll to bottom
                                         chatEl.scrollTop = chatEl.scrollHeight;
                                     }
-
+                                    
                                 } else if (data.type === 'think_end') {
                                     // Thinking phase complete - keep section open but stop streaming
                                     console.log('Think phase completed');
-
+                                    
                                 } else if (data.type === 'chunk') {
                                     // Create streaming message container if it doesn't exist
                                     if (!streamingElements) {
                                         streamingElements = createStreamingMessage();
                                         currentStreamingMessage = streamingElements;
                                     }
-
+                                    
                                     // Append chunk to the message
                                     fullResponse += data.content;
                                     // Parse markdown for streaming content
                                     streamingElements.messageText.innerHTML = parseMarkdown(fullResponse);
-
+                                    
                                     // Auto-scroll to bottom
                                     chatEl.scrollTop = chatEl.scrollHeight;
-
+                                    
                                 } else if (data.type === 'complete') {
                                     // Finalize the streaming message
                                     if (streamingElements) {
                                         finalizeStreamingMessage(streamingElements, fullResponse, data.think_content || '');
                                         currentStreamingMessage = null;
-
+                                        
                                         // If it was voice input, read the response aloud
                                         if (wasVoiceInput && fullResponse) {
                                             setTimeout(() => speakText(fullResponse), 500);
                                         }
                                     }
-
+                                    
                                     showStatus('✅ Response completed');
-
+                                    
                                 } else if (data.type === 'error') {
                                     throw new Error(data.error || 'Unknown error occurred');
                                 }
-
+                                
                             } catch (parseError) {
                                 console.error('Error parsing SSE data:', parseError);
                             }
@@ -1306,21 +1260,21 @@
 
             } catch (err) {
                 console.error('Streaming error:', err);
-
+                
                 // Remove loading message if still present
                 if (loadingMessage.parentNode) {
                     loadingMessage.remove();
                 }
-
+                
                 // Remove streaming message if present
                 if (currentStreamingMessage) {
                     currentStreamingMessage.container.remove();
                     currentStreamingMessage = null;
                 }
-
+                
                 appendMessage('❌ Sorry, there was an issue processing your request. Please try again.', 'bot', true);
                 showStatus('❌ Connection error');
-
+                
             } finally {
                 sendBtn.disabled = false;
                 currentEventSource = null;
@@ -1347,17 +1301,17 @@
                 currentEventSource.close();
                 currentEventSource = null;
             }
-
+            
             // Reset streaming state
             currentStreamingMessage = null;
-
+            
             // Stop recording if active
             if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
                 mediaRecorder.stop();
                 isRecording = false;
                 micBtn.classList.remove('recording', 'processing');
             }
-
+            
             // Clear chat
             chatEl.innerHTML = '<div class="welcome-message"><span class="pakistan-flag">🇵🇰</span><strong>Welcome to Dastak Virtual Assistant!</strong><br><br>How can I assist you today?</div>';
             stopSpeech();
@@ -1374,7 +1328,7 @@
                 mediaRecorder.stop();
             }
         });
-
+        
         window.addEventListener('unload', () => {
             stopSpeech();
             if (currentEventSource) {
@@ -1390,4 +1344,3 @@
     </script>
 </body>
 
-</html>
